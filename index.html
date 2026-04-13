@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pro Hamster Kombat</title>
+    <!-- Telegram WebApp Script -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #0d0d0d;
+            --card-bg: #1c1c1e;
+            --primary: #f3ba2f; /* Gold */
+            --accent: #3b82f6; /* Blue for boosts */
+            --text: #ffffff;
+            --text-secondary: #8e8e93;
+            --energy-bar: linear-gradient(90deg, #f3ba2f 0%, #ff8c00 100%);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Header --- */
+        .header {
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(28, 28, 30, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: cover;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #333;
+            object-fit: cover;
+        }
+
+        .stats-container {
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 10px;
+            gap: 10px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            padding: 10px;
+            border-radius: 12px;
+            flex: 1;
+            text-align: center;
+            border: 1px solid #333;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 14px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        /* --- Main Game Area --- */
+        .game-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .balance-display {
+            font-size: 36px;
+            font-weight: 800;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-shadow: 0 0 20px rgba(243, 186, 47, 0.3);
+        }
+
+        .coin-icon {
+            width: 40px;
+            height: 40px;
+        }
+
+        .hamster-btn {
+            width: 260px;
+            height: 260px;
+            border-radius: 50%;
+            background: url(./photo_2026-04-13_17-44-56.jpg);
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: cover;
+            border: 8px solid #333;
+            box-shadow: 0 0 30px rgba(243, 186, 47, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hamster-btn:active {
+            transform: scale(0.95);
+        }
+
+        .hamster-img {
+            width: 80%;
+            height: 80%;
+            object-fit: contain;
+            pointer-events: none;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: cover;
+        }
+
+        /* Floating Numbers Animation */
+        .floating-text {
+            position: absolute;
+            color: white;
+            font-weight: bold;
+            font-size: 24px;
+            animation: floatUp 1s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-100px); }
+        }
+
+        /* Energy Bar */
+        .energy-container {
+            width: 90%;
+            margin-top: 20px;
+        }
+
+        .energy-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 12px;
+            background: #333;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--energy-bar);
+            width: 100%;
+            transition: width 0.2s;
+        }
+
+        /* --- Navigation --- */
+        .nav-bar {
+            background: #1c1c1e;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-around;
+            border-top: 1px solid #333;
+            padding-bottom: max(10px, env(safe-area-inset-bottom));
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-secondary);
+            font-size: 10px;
+            gap: 5px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .nav-item.active {
+            color: var(--text);
+        }
+
+        .nav-item i {
+            font-size: 20px;
+        }
+
+        /* --- Pages / Sections --- */
+        .page {
+            display: none;
+            height: 100%;
+            overflow-y: auto;
+            padding: 20px;
+            padding-bottom: 80px;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* Boost Page Styles */
+        .boost-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .boost-card {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 15px;
+            text-align: left;
+            border: 1px solid #333;
+        }
+
+        .boost-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .btn-buy {
+            background: var(--primary);
+            color: black;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            width: 100%;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        /* Friends Page */
+        .friend-item {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .rank-badge {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        /* Settings & Stickers */
+        .sticker-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        
+        .sticker-item {
+            background: #222;
+            border-radius: 10px;
+            padding: 5px;
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .sticker-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        h2 { margin-bottom: 20px; }
+
+    </style>
+</head>
+<body>
+
+    <!-- HOME PAGE -->
+    <div id="home-page" class="page active">
+        <div class="header">
+            <div class="user-info">
+                <img src="./photo_2026-04-13_17-44-56.jpg" alt="User" class="avatar" id="user-avatar">
+                <span id="username">CEO Hamster</span>
+            </div>
+            <div style="font-size: 12px; color: #aaa;">Bronze League</div>
+        </div>
+
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-label">Earn per tap</div>
+                <div class="stat-value">+<span id="earn-per-tap">1</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Coins to level up</div>
+                <div class="stat-value">5K</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Profit per hour</div>
+                <div class="stat-value" style="color: #4cd964;">+<span id="pph">0</span></div>
+            </div>
+        </div>
+
+        <div class="game-area">
+            <div class="balance-display">
+                <img src="https://cdn-icons-png.flaticon.com/512/1292/1292744.png" class="coin-icon" alt="Coin">
+                <span id="balance">0</span>
+            </div>
+
+            <div class="hamster-btn" id="click-btn">
+                <!-- Professional Hamster Image URL -->
+                <img src="./photo_2026-04-13_17-44-56.jpg" alt="Hamster" class="hamster-img">
+            </div>
+
+            <div class="energy-container">
+                <div class="energy-info">
+                    <span><i class="fas fa-bolt" style="color: #f3ba2f;"></i> Energy</span>
+                    <span><span id="energy">1000</span> / <span id="max-energy">1000</span></span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="energy-bar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOOST PAGE -->
+    <div id="boost-page" class="page">
+        <h2>Boosters</h2>
+        <div class="boost-grid">
+            <div class="boost-card">
+                <div class="boost-header">
+                    <i class="fas fa-hand-pointer fa-2x" style="color: #3b82f6;"></i>
+                </div>
+                <h4>Multitap</h4>
+                <p style="font-size: 12px; color: #888;">Increase coins per tap</p>
+                <button class="btn-buy" onclick="buyUpgrade('multitap')">
+                    <img src="https://cdn-icons-png.flaticon.com/512/1292/1292744.png" width="15"> <span id="cost-multitap">500</span>
+                </button>
+            </div>
+            <div class="boost-card">
+                <div class="boost-header">
+                    <i class="fas fa-battery-full fa-2x" style="color: #4cd964;"></i>
+                </div>
+                <h4>Energy Limit</h4>
+                <p style="font-size: 12px; color: #888;">Increase max energy</p>
+                <button class="btn-buy" onclick="buyUpgrade('energy')">
+                    <img src="https://cdn-icons-png.flaticon.com/512/1292/1292744.png" width="15"> <span id="cost-energy">500</span>
+                </button>
+            </div>
+             <div class="boost-card">
+                <div class="boost-header">
+                    <i class="fas fa-robot fa-2x" style="color: #ff2d55;"></i>
+                </div>
+                <h4>Auto Bot</h4>
+                <p style="font-size: 12px; color: #888;">Passive income</p>
+                <button class="btn-buy" onclick="buyUpgrade('bot')">
+                    <img src="https://cdn-icons-png.flaticon.com/512/1292/1292744.png" width="15"> <span id="cost-bot">1000</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FRIENDS PAGE -->
+    <div id="friends-page" class="page">
+        <h2>Friends</h2>
+        <div style="background: linear-gradient(45deg, #3b82f6, #8e44ad); padding: 20px; border-radius: 15px; text-align: center; margin-bottom: 20px;">
+            <h3>Invite a friend</h3>
+            <p style="font-size: 12px; margin: 10px 0;">You and your friend will receive bonuses</p>
+            <button class="btn-buy" style="background: white; color: black;" onclick="inviteFriend()">Invite Now</button>
+        </div>
+        
+        <h3>List of friends (2)</h3>
+        <div class="friend-item">
+            <div class="rank-badge" style="background: gold; color: black;">1</div>
+            <div>
+                <h4>Azizbek</h4>
+                <p style="font-size: 12px; color: #888;">CEO • 50K Balance</p>
+            </div>
+        </div>
+        <div class="friend-item">
+            <div class="rank-badge" style="background: silver; color: black;">2</div>
+            <div>
+                <h4>Jamshid</h4>
+                <p style="font-size: 12px; color: #888;">Manager • 12K Balance</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS / STICKERS PAGE -->
+    <div id="settings-page" class="page">
+        <h2>Settings & Stickers</h2>
+        
+        <div style="margin-bottom: 20px;">
+            <label style="display: flex; justify-content: space-between; padding: 15px; background: #1c1c1e; border-radius: 10px;">
+                <span>Haptic Feedback</span>
+                <input type="checkbox" checked id="haptic-toggle">
+            </label>
+        </div>
+
+        <h3>My Stickers</h3>
+        <p style="font-size: 12px; color: #888; margin-bottom: 10px;">Collected from internet</p>
+        <div class="sticker-grid" id="sticker-container">
+            <!-- Stickers will be loaded here via JS -->
+        </div>
+    </div>
+
+    <!-- NAVIGATION BAR -->
+    <div class="nav-bar">
+        <div class="nav-item active" onclick="switchTab('home')">
+            <i class="fas fa-home"></i>
+            <span>Exchange</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('boost')">
+            <i class="fas fa-rocket"></i>
+            <span>Boosts</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('friends')">
+            <i class="fas fa-user-friends"></i>
+            <span>Friends</span>
+        </div>
+        <div class="nav-item" onclick="switchTab('settings')">
+            <i class="fas fa-cog"></i>
+            <span>Settings</span>
+        </div>
+    </div>
+
+    <script>
+        // --- GAME STATE ---
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Full screen
+
+        let gameState = {
+            balance: 0,
+            energy: 1000,
+            maxEnergy: 1000,
+            earnPerTap: 1,
+            profitPerHour: 0,
+            multitapCost: 500,
+            energyCost: 500,
+            botCost: 1000,
+            stickers: [
+                "https://cdn-icons-png.flaticon.com/512/742/742751.png",
+                "https://cdn-icons-png.flaticon.com/512/4712/4712109.png",
+                "https://cdn-icons-png.flaticon.com/512/1046/1046355.png",
+                "https://cdn-icons-png.flaticon.com/512/2583/2583344.png",
+                "https://cdn-icons-png.flaticon.com/512/616/616430.png",
+                "https://cdn-icons-png.flaticon.com/512/864/864837.png"
+            ]
+        };
+
+        // Load saved data if exists
+        if(localStorage.getItem('hamsterState')) {
+            gameState = JSON.parse(localStorage.getItem('hamsterState'));
+        }
+
+        // --- DOM ELEMENTS ---
+        const balanceEl = document.getElementById('balance');
+        const energyEl = document.getElementById('energy');
+        const maxEnergyEl = document.getElementById('max-energy');
+        const pphEl = document.getElementById('pph');
+        const eptEl = document.getElementById('earn-per-tap');
+        const energyBar = document.getElementById('energy-bar');
+        const clickBtn = document.getElementById('click-btn');
+        const usernameEl = document.getElementById('username');
+        const avatarEl = document.getElementById('user-avatar');
+
+        // --- INITIALIZATION ---
+        function init() {
+            updateUI();
+            loadStickers();
+            
+            // Get User Data from Telegram
+            if(tg.initDataUnsafe && tg.initDataUnsafe.user) {
+                usernameEl.innerText = tg.initDataUnsafe.user.first_name;
+                if(tg.initDataUnsafe.user.photo_url) {
+                    avatarEl.src = tg.initDataUnsafe.user.photo_url;
+                }
+            }
+
+            // Passive Income Loop (Every second)
+            setInterval(() => {
+                if(gameState.profitPerHour > 0) {
+                    addBalance(gameState.profitPerHour / 3600);
+                }
+                // Energy Regen
+                if(gameState.energy < gameState.maxEnergy) {
+                    gameState.energy = Math.min(gameState.maxEnergy, gameState.energy + 3);
+                    updateUI();
+                }
+                saveGame();
+            }, 1000);
+        }
+
+        // --- CORE FUNCTIONS ---
+        function updateUI() {
+            balanceEl.innerText = Math.floor(gameState.balance).toLocaleString();
+            energyEl.innerText = Math.floor(gameState.energy);
+            maxEnergyEl.innerText = gameState.maxEnergy;
+            pphEl.innerText = formatNumber(gameState.profitPerHour);
+            eptEl.innerText = gameState.earnPerTap;
+            
+            // Update Energy Bar Width
+            const percentage = (gameState.energy / gameState.maxEnergy) * 100;
+            energyBar.style.width = percentage + '%';
+
+            // Update Costs
+            document.getElementById('cost-multitap').innerText = gameState.multitapCost;
+            document.getElementById('cost-energy').innerText = gameState.energyCost;
+            document.getElementById('cost-bot').innerText = gameState.botCost;
+        }
+
+        function addBalance(amount) {
+            gameState.balance += amount;
+            updateUI();
+        }
+
+        function saveGame() {
+            localStorage.setItem('hamsterState', JSON.stringify(gameState));
+        }
+
+        function formatNumber(num) {
+            if(num >= 1000000) return (num/1000000).toFixed(2) + 'M';
+            if(num >= 1000) return (num/1000).toFixed(1) + 'K';
+            return num;
+        }
+
+        // --- CLICK HANDLER ---
+        clickBtn.addEventListener('click', (e) => {
+            if(gameState.energy >= gameState.earnPerTap) {
+                // Haptic Feedback (Telegram)
+                if(document.getElementById('haptic-toggle').checked && tg.HapticFeedback) {
+                    tg.HapticFeedback.impactOccurred('medium');
+                }
+
+                // Logic
+                gameState.energy -= gameState.earnPerTap;
+                addBalance(gameState.earnPerTap);
+                
+                // Animation (Floating Text)
+                showFloatingText(e.clientX, e.clientY, `+${gameState.earnPerTap}`);
+                
+                // Button Animation Reset
+                clickBtn.style.transform = 'scale(0.95)';
+                setTimeout(() => clickBtn.style.transform = 'scale(1)', 50);
+            }
+        });
+
+        function showFloatingText(x, y, text) {
+            const el = document.createElement('div');
+            el.className = 'floating-text';
+            el.innerText = text;
+            el.style.left = `${x}px`;
+            el.style.top = `${y}px`;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        // --- NAVIGATION ---
+        window.switchTab = function(tabName) {
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            // Show selected page
+            document.getElementById(`${tabName}-page`).classList.add('active');
+            
+            // Update Nav Icons
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+        }
+
+        // --- UPGRADES SYSTEM ---
+        window.buyUpgrade = function(type) {
+            if(type === 'multitap') {
+                if(gameState.balance >= gameState.multitapCost) {
+                    gameState.balance -= gameState.multitapCost;
+                    gameState.earnPerTap += 1;
+                    gameState.multitapCost = Math.floor(gameState.multitapCost * 1.5);
+                    tg.HapticFeedback.notificationOccurred('success');
+                } else {
+                    tg.HapticFeedback.notificationOccurred('error');
+                }
+            } else if (type === 'energy') {
+                if(gameState.balance >= gameState.energyCost) {
+                    gameState.balance -= gameState.energyCost;
+                    gameState.maxEnergy += 500;
+                    gameState.energyCost = Math.floor(gameState.energyCost * 1.5);
+                    tg.HapticFeedback.notificationOccurred('success');
+                } else {
+                    tg.HapticFeedback.notificationOccurred('error');
+                }
+            } else if (type === 'bot') {
+                 if(gameState.balance >= gameState.botCost) {
+                    gameState.balance -= gameState.botCost;
+                    gameState.profitPerHour += 100; // Adds 100 coins per hour
+                    gameState.botCost = Math.floor(gameState.botCost * 1.5);
+                    tg.HapticFeedback.notificationOccurred('success');
+                } else {
+                    tg.HapticFeedback.notificationOccurred('error');
+                }
+            }
+            updateUI();
+            saveGame();
+        }
+
+        // --- SOCIAL FEATURES ---
+        window.inviteFriend = function() {
+            const inviteLink = "https://t.me/share/url?url=https://t.me/SizningBotingiz&text=Join me in Pro Hamster!";
+            tg.openTelegramLink(inviteLink);
+        }
+
+        // --- STICKERS LOADER ---
+        function loadStickers() {
+            const container = document.getElementById('sticker-container');
+            gameState.stickers.forEach(url => {
+                const div = document.createElement('div');
+                div.className = 'sticker-item';
+                div.innerHTML = `<img src="${url}" loading="lazy">`;
+                container.appendChild(div);
+            });
+        }
+
+        // Start Game
+        init();
+
+    </script>
+</body>
+</html>
